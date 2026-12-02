@@ -272,3 +272,21 @@ td.null{color:var(--dim);font-style:italic}
   .brand span{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- níveis, etiquetas e partes opcionais ---------- */
+.lvl{display:inline-block;vertical-align:middle;font-family:var(--f-body);font-size:.66rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;line-height:1.5;margin-left:4px;white-space:nowrap}
+.lvl-b{background:var(--ok-soft);color:var(--ok)}
+.lvl-i{background:var(--warn-soft);color:var(--warn)}
+.lvl-a{background:var(--bad-soft);color:var(--bad)}
+.side .mod .lvl{margin-left:6px;font-size:.6rem;letter-spacing:.03em}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:1px 8px;border-radius:999px;margin-bottom:4px}
+.tag-warm{background:var(--accent-soft);color:var(--accent)}
+.tag-hard{background:var(--warn-soft);color:var(--warn)}
+.exc .q>div{min-width:0}
+.exc.desafio{border-style:dashed}
+.exc.desafio.done{border-style:solid}
+details.extra{margin:16px 0;border:1px dashed var(--line2);border-radius:10px;padding:0 16px;max-width:72ch}
+details.extra[open]{padding-bottom:8px}
+details.extra summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--dim)}
+details.extra summary:hover{color:var(--fg)}
+details.extra summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

@@ -68,7 +68,7 @@ html:`
 <h3>Seu primeiro comando</h3>
 <p>Este site tem um banco de verdade rodando no seu navegador. Clique em <b>Experimentar</b> para ver uma tabela de fornecedores de gado:</p>
 <pre class="sql">SELECT * FROM fornecedor;</pre>
-<p>Não se preocupe em entender o comando agora. Na aula 3 ele vai fazer todo sentido.</p>
+<p>Não se preocupe em entender o comando agora. Na próxima aula ele vai fazer todo sentido.</p>
 `,
 resumo:["Dado é o fato bruto; informação é o dado com sentido; conhecimento é a conclusão.","Apps guardam dados em bancos no servidor e conversam com eles por APIs.","1 GB = 1.024 MB; 1 MB = 1.024 KB."],
 ex:[
@@ -97,8 +97,9 @@ html:`
 <li><b>Anos 2000–hoje</b> Internet e <b>Big Data</b> trazem os bancos <b>NoSQL</b> e a nuvem (AWS, Azure, Google Cloud).</li>
 </ul>
 <h3>Relacional x NoSQL</h3>
-<p><b>Relacional</b>: tabelas com colunas fixas, ligadas por chaves, consultadas com SQL. Ótimo para dados estruturados e que precisam estar sempre corretos (estoque, financeiro, rastreabilidade).</p>
-<p><b>NoSQL</b> ("não só SQL"): formatos mais flexíveis, pensados para volumes gigantes:</p>
+<p><b>Relacional</b>: tabelas com colunas fixas, ligadas por chaves, consultadas com SQL. Ótimo para dados estruturados e que precisam estar sempre corretos (estoque, financeiro, rastreabilidade). É o que você aprendeu até aqui.</p>
+<p><b>NoSQL</b> ("não só SQL"): formatos mais flexíveis, pensados para volumes gigantes.</p>
+<details class="extra"><summary>Para saber mais: tipos de NoSQL e ACID (opcional)</summary>
 <ul><li><b>Documento</b> (MongoDB): cada registro é um documento tipo JSON.</li>
 <li><b>Chave-valor</b> (Redis): como um dicionário, muito rápido.</li>
 <li><b>Colunar</b> (Cassandra): para análises sobre bilhões de linhas.</li>
@@ -106,6 +107,7 @@ html:`
 <h3>ACID: por que confiar no banco</h3>
 <p>Bancos relacionais garantem quatro propriedades nas <b>transações</b> (um conjunto de operações que precisa acontecer junto, como uma transferência bancária):</p>
 <ul><li><b>Atomicidade</b>: ou tudo acontece, ou nada.</li><li><b>Consistência</b>: as regras do banco nunca são quebradas.</li><li><b>Isolamento</b>: operações simultâneas não se atrapalham.</li><li><b>Durabilidade</b>: depois de confirmado, não se perde nem se a luz cair.</li></ul>
+</details>
 `,
 resumo:["SGBD é o programa que gerencia o banco (MySQL, SQL Server, PostgreSQL…).","O modelo relacional (tabelas + chaves + SQL) é o padrão nas empresas desde os anos 1990.","NoSQL existe para formatos flexíveis e volumes enormes."],
 ex:[
@@ -201,7 +203,8 @@ html:`
 <tr><td>1</td><td>Fazenda Boa Vista</td><td>Barretos</td><td>40</td></tr>
 <tr><td>3</td><td>Fazenda Boa Vista</td><td>Barretos</td><td>60</td></tr>
 <tr><td>9</td><td>Faz. Boa Vista</td><td>Barretos-SP</td><td>55</td></tr></table></div>
-<p>Problemas: o nome e a cidade se repetem em cada linha, gastam espaço e, pior, alguém escreve diferente ("Faz. Boa Vista"). Na hora de somar por fornecedor, vira bagunça. <b>Normalizar</b> é separar em tabelas para que cada informação exista em um lugar só. As regras clássicas, de forma simples:</p>
+<p>Problemas: o nome e a cidade se repetem em cada linha, gastam espaço e, pior, alguém escreve diferente ("Faz. Boa Vista"). Na hora de somar por fornecedor, vira bagunça. <b>Normalizar</b> é separar em tabelas para que cada informação exista em um lugar só. Se você entendeu essa ideia, já entendeu o principal.</p>
+<p>As regras clássicas têm nomes que assustam (1FN, 2FN, 3FN), mas dizem coisas simples:</p>
 <ul><li><b>1FN</b>: uma célula, um valor. Nada de "Boi, Vaca" na mesma célula.</li>
 <li><b>2FN</b>: cada coluna depende da chave inteira da tabela.</li>
 <li><b>3FN</b>: uma coluna não depende de outra coluna que não é chave. A cidade depende do fornecedor, não do lote; então vai para a tabela fornecedor.</li></ul>
@@ -250,7 +253,7 @@ ex:[
 {id:"ddl", modulo:"m3", titulo:"Criar tabelas (DDL)", encontros:"Encontros 5, 6 e 10", min:35,
 objetivos:["Escolher o tipo certo para cada coluna","Criar tabelas com PK, FK e NOT NULL","Alterar e apagar tabelas"],
 html:`
-<p>O SQL tem "famílias" de comandos. A primeira é a <b>DDL</b> (Data Definition Language): comandos que mexem na <i>estrutura</i>.</p>
+<p>Na aula anterior você mexeu no <i>conteúdo</i> das tabelas (DML). Agora vamos criar as próprias tabelas. Os comandos que mexem na <i>estrutura</i> formam a <b>DDL</b> (Data Definition Language).</p>
 <div class="tbl"><table><tr><th>Comando</th><th>Faz</th></tr>
 <tr><td>CREATE TABLE</td><td>cria uma tabela</td></tr><tr><td>ALTER TABLE</td><td>muda uma tabela existente</td></tr>
 <tr><td>DROP TABLE</td><td>apaga a tabela inteira, com os dados</td></tr><tr><td>TRUNCATE TABLE</td><td>esvazia a tabela, mantendo a estrutura (MySQL)</td></tr></table></div>
@@ -300,7 +303,7 @@ ex:[
 {id:"dml", modulo:"m3", titulo:"Inserir, alterar e apagar (DML e CRUD)", encontros:"Encontros 6 a 8 e 12", min:35,
 objetivos:["Inserir uma ou várias linhas","Atualizar e apagar com segurança","Entender o CRUD"],
 html:`
-<p>A <b>DML</b> (Data Manipulation Language) mexe no <i>conteúdo</i>. Junto com o SELECT, forma o <b>CRUD</b>:</p>
+<p>Até aqui você só <b>leu</b> dados com o SELECT. Agora vai <b>mudar</b> o que está guardado: cadastrar, corrigir e apagar. Esses comandos formam a <b>DML</b> (Data Manipulation Language). Junto com o SELECT, eles fazem o <b>CRUD</b>:</p>
 <div class="tbl"><table><tr><th>Letra</th><th>Significa</th><th>SQL</th><th>No sistema</th></tr>
 <tr><td>C</td><td>Create</td><td>INSERT</td><td>botão "Cadastrar"</td></tr><tr><td>R</td><td>Read</td><td>SELECT</td><td>tela de consulta</td></tr>
 <tr><td>U</td><td>Update</td><td>UPDATE</td><td>botão "Editar"</td></tr><tr><td>D</td><td>Delete</td><td>DELETE</td><td>botão "Excluir"</td></tr></table></div>
@@ -391,6 +394,7 @@ WHERE categoria = 'Boi' AND cabecas >= 50;</pre>
 <pre class="sql">SELECT DISTINCT categoria FROM lote;</pre>
 <h3>NULL: o vazio</h3>
 <p>Uma célula sem valor é <code>NULL</code>. NULL não é zero nem texto vazio: é "não sei". Por isso <code>= NULL</code> não funciona; use <code>IS NULL</code> ou <code>IS NOT NULL</code>.</p>
+<p>No exemplo abaixo, a primeira linha cadastra um fornecedor sem cidade (o comando INSERT é o assunto da próxima aula), e a segunda procura quem está sem cidade:</p>
 <pre class="sql">INSERT INTO fornecedor (id, nome) VALUES (30, 'Fornecedor sem cidade');
 SELECT * FROM fornecedor WHERE cidade IS NULL;</pre>
 `,
@@ -856,3 +860,62 @@ window.SIMULADO_EXTRA = [
  {q:"Qual é a forma certa de testar vazio?",opts:["cidade = NULL","cidade IS NULL","cidade = ''"],ans:1,why:"NULL só com IS NULL."},
  {q:"No Power BI, onde se cria o relacionamento entre fornecedor e lote?",opts:["Na exibição de Modelo","No Serviço","No visual de mapa"],ans:0,why:"Relacionamentos ficam na exibição de Modelo."}
 ];
+
+/* ======================================================================
+   TRILHA: ordem das aulas, do mais fácil ao mais difícil.
+   Para mudar a ordem, mude a lista "aulas" de cada módulo abaixo.
+   Também define o aquecimento (1º exercício, bem fácil) e quais exercícios
+   são "desafio" (opcionais: não contam para concluir a aula).
+   ====================================================================== */
+(function () {
+  const TRILHA = [
+    {id:"m1", nome:"Primeiros passos", nivel:"Básico", desc:"O que é um banco de dados e como fazer as primeiras consultas.", aulas:["dados","tabelas","select","filtros"]},
+    {id:"m2", nome:"Mexendo nos dados", nivel:"Básico", desc:"Cadastrar, alterar, apagar, criar tabelas e transformar valores.", aulas:["dml","ddl","funcoes"]},
+    {id:"m3", nome:"Resumir e relacionar", nivel:"Intermediário", desc:"Totais por grupo, o desenho do banco e os JOINs.", aulas:["agregacao","mer","inner-join","outer-join"]},
+    {id:"m4", nome:"Projetar e instalar", nivel:"Intermediário", desc:"Normalização, tipos de banco e o MySQL de verdade.", aulas:["modelagem","sgbd","ambiente"]},
+    {id:"m5", nome:"No trabalho", nivel:"Intermediário", desc:"Permissões e o SQL Server das empresas.", aulas:["dcl","sqlserver"]},
+    {id:"m6", nome:"Power BI", nivel:"Intermediário", desc:"Do banco ao dashboard.", aulas:["powerbi-intro","powerbi-dados","powerbi-dashboard"]},
+    {id:"m7", nome:"Avançado e projeto final", nivel:"Avançado", desc:"Subconsultas, views e o projeto que junta tudo.", aulas:["subconsultas","projeto"]}
+  ];
+  const AQUECIMENTO = {
+    "dados":{quiz:true,q:"Qual destes é só um <b>dado</b> (sem contexto)?",opts:["Barretos","O lote de Barretos pesou 540 kg em média","Os bois de Barretos chegam mais pesados"],ans:0,why:"Uma palavra solta, sem dizer do que se trata, é um dado."},
+    "tabelas":{q:"Copie e rode: <code>SELECT * FROM fornecedor;</code>",sol:"SELECT * FROM fornecedor;",hint:"É só digitar exatamente o comando do enunciado e clicar em Verificar."},
+    "select":{q:"Mostre só a coluna <code>nome</code> da tabela <code>fornecedor</code>.",sol:"SELECT nome FROM fornecedor;",hint:"Troque o * pelo nome da coluna: SELECT nome FROM fornecedor;"},
+    "filtros":{q:"Liste os fornecedores de Minas Gerais (<code>uf = 'MG'</code>).",sol:"SELECT * FROM fornecedor WHERE uf = 'MG';",hint:"SELECT * FROM fornecedor WHERE uf = 'MG';"},
+    "dml":{q:"Cadastre na tabela <code>categoria</code> a categoria de <code>id</code> 14 e <code>nome</code> <code>Poesia</code>.",sol:"INSERT INTO categoria (id, nome) VALUES (14, 'Poesia');",check:"SELECT id, nome FROM categoria ORDER BY id",hint:"INSERT INTO categoria (id, nome) VALUES (14, 'Poesia');"},
+    "ddl":{q:"Crie uma tabela <code>teste</code> com uma única coluna: <code>id</code>, inteiro, chave primária.",sol:"CREATE TABLE teste (id INT PRIMARY KEY);",check:"SELECT name, pk FROM pragma_table_info('teste') ORDER BY name",hint:"CREATE TABLE teste (id INT PRIMARY KEY);"},
+    "funcoes":{q:"Mostre a <code>cidade</code> de cada fornecedor em letras minúsculas.",sol:"SELECT LOWER(cidade) FROM fornecedor;",hint:"SELECT LOWER(cidade) FROM fornecedor;"},
+    "agregacao":{q:"Quantos fornecedores existem? Use <code>COUNT(*)</code>.",sol:"SELECT COUNT(*) FROM fornecedor;",hint:"SELECT COUNT(*) FROM fornecedor;"},
+    "mer":{quiz:true,q:"No banco de dados, cada <b>entidade</b> do MER vira:",opts:["Uma tabela","Uma linha","Um banco inteiro"],ans:0,why:"Entidade vira tabela; atributo vira coluna."},
+    "inner-join":{q:"Digite e rode o primeiro exemplo da aula: o <code>nome</code> do fornecedor, o <code>id</code> do lote e as <code>cabecas</code>.",sol:"SELECT f.nome, l.id, l.cabecas FROM lote l INNER JOIN fornecedor f ON f.id = l.id_fornecedor;",hint:"Copie o primeiro exemplo da aula, digitando."},
+    "outer-join":{q:"Mostre o <code>id</code> de todos os lotes e o <code>numero</code> da GTA, inclusive os lotes sem GTA.",sol:"SELECT l.id, g.numero FROM lote l LEFT JOIN gta g ON g.id_lote = l.id;",hint:"FROM lote l LEFT JOIN gta g ON g.id_lote = l.id"},
+    "modelagem":{quiz:true,q:"Normalizar um banco serve para:",opts:["Não repetir a mesma informação em vários lugares","Deixar as tabelas mais bonitas","Apagar dados antigos"],ans:0,why:"Cada informação num lugar só."},
+    "sgbd":{quiz:true,q:"Qual destes é um SGBD?",opts:["MySQL","Excel","Windows"],ans:0,why:"MySQL é um sistema gerenciador de banco de dados."},
+    "ambiente":{quiz:true,q:"O MySQL Workbench serve para:",opts:["Escrever e rodar SQL num programa visual","Desenhar gráficos","Guardar arquivos na nuvem"],ans:0,why:"É o editor visual do MySQL."},
+    "dcl":{quiz:true,q:"O comando GRANT serve para:",opts:["Dar uma permissão","Apagar uma tabela","Criar um banco"],ans:0,why:"GRANT dá; REVOKE tira."},
+    "sqlserver":{quiz:true,q:"MySQL e SQL Server usam a mesma linguagem básica?",opts:["Sim, o SQL, com pequenas diferenças","Não, são totalmente diferentes"],ans:0,why:"São dialetos do mesmo SQL."},
+    "powerbi-intro":{quiz:true,q:"O Power BI serve principalmente para:",opts:["Criar painéis e gráficos a partir de dados","Guardar dados no lugar do banco","Editar fotos"],ans:0,why:"Ele lê dados e desenha painéis."},
+    "powerbi-dados":{quiz:true,q:"ETL significa:",opts:["Extrair, Transformar, Carregar","Editar, Testar, Lançar","Exportar Tabela Local"],ans:0,why:"É o preparo dos dados."},
+    "powerbi-dashboard":{quiz:true,q:"Para mostrar um número de destaque, como o total de cabeças, use o visual:",opts:["Cartão","Mapa","Matriz"],ans:0,why:"Cartão = um número grande."},
+    "subconsultas":{q:"Qual é o preço médio da arroba? (Esta consulta, sozinha, é a subconsulta do primeiro exemplo.)",sol:"SELECT AVG(preco_arroba) FROM lote;",hint:"SELECT AVG(preco_arroba) FROM lote;"},
+    "projeto":{q:"Quantos livros existem na biblioteca?",sol:"SELECT COUNT(*) FROM livro;",hint:"SELECT COUNT(*) FROM livro;"}
+  };
+  /* índices (na lista original de cada aula) dos exercícios de desafio */
+  const DESAFIOS = {"ddl":[2],"outer-join":[2],"subconsultas":[2],"powerbi-dashboard":[3],"projeto":[5,6]};
+  const NIVEL_AULA = {"subconsultas":"Avançado","projeto":"Avançado","powerbi-dashboard":"Avançado","outer-join":"Intermediário"};
+
+  const byId = {};
+  window.AULAS.forEach(a => byId[a.id] = a);
+  const ordem = [];
+  TRILHA.forEach(m => m.aulas.forEach(id => {
+    const a = byId[id];
+    if (!a) return;
+    a.modulo = m.id;
+    a.nivel = NIVEL_AULA[id] || m.nivel;
+    (DESAFIOS[id] || []).forEach(i => { if (a.ex[i]) a.ex[i].desafio = true; });
+    if (AQUECIMENTO[id]) a.ex.unshift(Object.assign({aquecimento:true}, AQUECIMENTO[id]));
+    ordem.push(a);
+  }));
+  window.AULAS = ordem;
+  window.MODULOS = TRILHA.map(m => ({id:m.id, nome:m.nome, nivel:m.nivel, desc:m.desc}));
+})();

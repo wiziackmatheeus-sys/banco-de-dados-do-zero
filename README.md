@@ -2,7 +2,7 @@
 
 Site de estudo de **banco de dados, SQL e Power BI**, baseado no conteúdo do curso *Aplicação de Banco de Dados* (Qualifica SP).
 
-- 21 aulas curtas em 8 módulos: fundamentos, modelagem (MER), DDL, DML, SELECT, funções, GROUP BY, JOINs, subconsultas, permissões, SQL Server e Power BI
+- 21 aulas curtas em 7 módulos, **em ordem do mais fácil ao mais difícil** (Básico → Intermediário → Avançado): consultas, filtros, cadastro, criação de tabelas, funções, GROUP BY, MER, JOINs, normalização, MySQL, permissões, SQL Server, Power BI, subconsultas e projeto final
 - **Laboratório SQL no navegador**: um banco SQLite de verdade roda na página ([sql.js](https://github.com/sql-js/sql.js)), sem instalar nada
 - **Exercícios corrigidos na hora**: a resposta é comparada com o resultado esperado
 - Colinha, glossário, simulado com perguntas sorteadas e roteiro do projeto final
@@ -47,6 +47,8 @@ Em `assets/js/content.js`, dentro de `ex:[...]` da aula:
 {q:"Enunciado", sol:"UPDATE ...;", check:"SELECT ... ORDER BY id", hint:"Dica"} // quando muda dados
 {quiz:true, q:"Pergunta", opts:["A","B","C"], ans:1, why:"Explicação"}   // múltipla escolha
 ```
+
+Para mudar a **ordem das aulas**, o aquecimento ou os desafios, edite o bloco "TRILHA" no fim de `content.js`.
 
 O `sol` é o gabarito: a correção roda o `sol` e a resposta do aluno em bancos novos e compara os resultados.
 

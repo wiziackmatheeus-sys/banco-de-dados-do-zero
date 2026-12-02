@@ -16,12 +16,23 @@ function load() {
   catch (e) { return {ex:{}, last:null, simBest:0, proj:{}}; }
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} }
-const exKey = (aulaId, j) => aulaId + ":" + j;
+/* chave estável por exercício (não muda se a ordem dos exercícios mudar) */
+function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+const AULA = {}; AULAS.forEach(a => AULA[a.id] = a);
+const exKey = (aulaId, j) => aulaId + ":" + hash(AULA[aulaId].ex[j].q);
 function aulaStatus(a) {
-  const n = a.ex.filter((_, j) => P.ex[exKey(a.id, j)]).length;
-  return {n, total: a.ex.length, done: n === a.ex.length && n > 0};
+  let n = 0, total = 0, desafios = 0, desafiosFeitos = 0;
+  a.ex.forEach((e, j) => {
+    const ok = !!P.ex[exKey(a.id, j)];
+    if (e.desafio) { desafios++; if (ok) desafiosFeitos++; }
+    else { total++; if (ok) n++; }
+  });
+  return {n, total, desafios, desafiosFeitos, done: total > 0 && n === total};
 }
-const TOTAL_EX = AULAS.reduce((s, a) => s + a.ex.length, 0);
+const TOTAL_EX = AULAS.reduce((s, a) => s + aulaStatus(a).total, 0);
+const NIVEL_CLASS = {"Básico": "b", "Intermediário": "i", "Avançado": "a"};
+const exCountText = st => `✎ ${st.n}/${st.total} exercícios` + (st.desafios ? ` · ${st.desafiosFeitos}/${st.desafios} desafio${st.desafios > 1 ? "s" : ""}` : "");
+const nivelTag = n => `<span class="lvl lvl-${NIVEL_CLASS[n] || "b"}">${esc(n)}</span>`;
 const doneCount = () => AULAS.reduce((s, a) => s + aulaStatus(a).n, 0);
 
 /* ================= motor SQL ================= */
@@ -68,10 +79,19 @@ if (typeof initSqlJs !== "function") {
     .catch(e => { engineErr = "Erro ao iniciar o motor SQL: " + e.message; engineWaiters.splice(0).forEach(f => f()); });
 }
 
-function traduz(m) {
-  m = String(m); let x;
-  if ((x = m.match(/no such table: (\S+)/))) return `A tabela "${x[1]}" não existe. Confira o nome (a lista de tabelas está abaixo do editor).`;
-  if ((x = m.match(/no such column: (\S+)/))) return `A coluna "${x[1]}" não existe. Confira o nome e de qual tabela ela é.`;
+function traduz(m, sql) {
+  m = String(m); sql = String(sql || ""); let x;
+  if ((x = m.match(/no such table: (\S+)/))) return `A tabela "${x[1]}" não existe. Confira o nome: sem acento, no singular e em minúsculas (a lista de tabelas fica abaixo do editor).`;
+  if ((x = m.match(/no such column: (\S+)/))) {
+    const col = x[1], bare = col.replace(/^.*\./, "");
+    const reEsc = bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp('"' + reEsc + '"').test(sql)) return `Texto vai entre aspas simples: '${bare}'. Aspas duplas ("${bare}") o banco entende como nome de coluna.`;
+    if (new RegExp("(=|<>|!=|IN\\s*\\(|,)\\s*" + reEsc + "\\b", "i").test(sql)) return `Faltaram as aspas: texto precisa estar entre aspas simples, assim: '${bare}'.`;
+    return `A coluna "${col}" não existe. Confira o nome (sem acento, como na tabela) e de qual tabela ela é. Clique na tabela abaixo do editor para ver as colunas.`;
+  }
+  if (/near "FROM": syntax error/i.test(m)) return "Erro perto do FROM. Tem uma vírgula sobrando depois da última coluna do SELECT?";
+  if (/near "WHERE": syntax error/i.test(m)) return "Erro perto do WHERE. Confira se o FROM com o nome da tabela veio antes dele.";
+  if (/near "\)": syntax error/i.test(m)) return "Erro perto de um ). Tem vírgula sobrando antes do parêntese, ou um parêntese a mais?";
   if ((x = m.match(/no such function: (\S+)/))) return `A função "${x[1]}" não existe aqui. ${/^LEFT$/i.test(x[1]) ? "Use SUBSTR(texto, 1, n)." : "Veja a aula de funções."}`;
   if ((x = m.match(/near "([^"]*)": syntax error/))) {
     if (/AUTO_INCREMENT/i.test(x[1])) return "Aqui não existe AUTO_INCREMENT (é do MySQL). Escreva id INTEGER PRIMARY KEY.";
@@ -174,7 +194,7 @@ function buildLab(host, initial, opts = {}) {
       result.innerHTML = tableHtml(r) + (chartable(r) ? '<div class="row"><button class="btn sm" type="button" data-a="chart">Ver como gráfico</button></div><div class="ch"></div>' : "");
       const tb = $('[data-a="chart"]', result);
       if (tb) tb.onclick = () => { const c = $(".ch", result); const on = !c.innerHTML; c.innerHTML = on ? chartHtml(r) : ""; tb.textContent = on ? "Esconder gráfico" : "Ver como gráfico"; };
-    } catch (e) { result.innerHTML = `<div class="msg bad">${esc(traduz(e.message))}</div>`; }
+    } catch (e) { result.innerHTML = `<div class="msg bad">${esc(traduz(e.message, sql))}</div>`; }
     renderChips();
   }
   host.addEventListener("click", e => {
@@ -216,29 +236,83 @@ function norm(r) {
   if (!r) return [];
   return r.values.map(v => v.map(c => c === null ? "NULL" : typeof c === "number" ? String(Math.round(c * 100) / 100) : String(c).trim()).join("␟"));
 }
+const cell = c => c === null ? "NULL" : typeof c === "number" ? String(Math.round(c * 100) / 100) : String(c).trim();
+const loose = s => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/\s+/g, " ");
+const sameRows = (x, y, ordered) => { if (!ordered) { x = [...x].sort(); y = [...y].sort(); } return x.length === y.length && x.every((v, i) => v === y[i]); };
+/* tenta casar cada coluna esperada com uma coluna do aluno (mesmos valores, mesma ordem de linhas) */
+function matchColumns(ru, rs) {
+  if (!ru || !rs || ru.values.length !== rs.values.length) return null;
+  const colU = ru.columns.map((_, k) => ru.values.map(v => cell(v[k])).join("␞"));
+  const colS = rs.columns.map((_, k) => rs.values.map(v => cell(v[k])).join("␞"));
+  const used = new Set(), map = [];
+  for (const s of colS) { const k = colU.findIndex((u, i) => !used.has(i) && u === s); if (k < 0) return null; used.add(k); map.push(k); }
+  return map;
+}
 function grade(ex, userSql) {
   let a, b, ru, rs;
   try { a = newDb(); ru = ex.check ? (a.exec(userSql), lastResult(a, ex.check)) : lastResult(a, userSql); }
-  catch (e) { if (a) a.close(); return {ok: false, msg: traduz(e.message)}; }
+  catch (e) { if (a) a.close(); return {ok: false, msg: traduz(e.message, userSql)}; }
   try { b = newDb(); rs = ex.check ? (b.exec(ex.sol), lastResult(b, ex.check)) : lastResult(b, ex.sol); }
   catch (e) { a.close(); return {ok: false, msg: "Erro interno no gabarito: " + e.message}; }
   a.close(); b.close();
-  let nu = norm(ru), ns = norm(rs);
   const ordered = !ex.check && /order\s+by/i.test(ex.sol);
-  if (!ordered) { nu = [...nu].sort(); ns = [...ns].sort(); }
-  if (nu.length === ns.length && nu.every((x, i) => x === ns[i])) return {ok: true, ru};
-  if (!ex.check && !ru) return {ok: false, msg: "Seu comando não devolveu linhas. Este exercício pede um SELECT.", ru};
-  if (!ex.check && ru && rs && ru.columns.length !== rs.columns.length) return {ok: false, msg: `Seu resultado tem ${ru.columns.length} coluna(s); o esperado tem ${rs.columns.length}. Confira quais colunas o enunciado pede.`, ru};
-  if (nu.length !== ns.length) return {ok: false, msg: ex.check ? "O banco não ficou como esperado. Confira os valores, o WHERE e os nomes." : `Seu resultado tem ${nu.length} linha(s); o esperado tem ${ns.length}. Confira o filtro (WHERE), o JOIN ou o GROUP BY.`, ru};
-  if (ordered) { const s1 = [...nu].sort(), s2 = [...ns].sort(); if (s1.every((x, i) => x === s2[i])) return {ok: false, msg: "Os valores estão certos, mas a ordem não. Confira o ORDER BY.", ru}; }
-  return {ok: false, msg: ex.check ? "O banco não ficou como esperado. Confira os valores (acentos, maiúsculas) e o WHERE." : "A quantidade de linhas bate, mas os valores não. Confira as colunas e os cálculos.", ru};
+  const nu = norm(ru), ns = norm(rs);
+  if (sameRows(nu, ns, ordered)) return {ok: true, ru, rs};
+  if (!ex.check && !ru) return {ok: false, msg: "Seu comando rodou, mas não devolveu uma tabela. Este exercício pede um SELECT.", ru, rs};
+
+  /* tolerâncias: a ideia está certa, só a forma escapou */
+  if (!ex.check && ru && rs) {
+    // mesmas linhas em outra ordem de colunas, ou colunas a mais
+    const tryMap = (u) => {
+      const map = matchColumns(u, rs);
+      return map ? map : null;
+    };
+    let map = tryMap(ru);
+    if (!map && !ordered && ru.values.length === rs.values.length) {
+      // sem ORDER BY exigido: ordena as linhas antes de comparar colunas
+      const sortVals = r => ({columns: r.columns, values: r.values.slice().sort((p, q) => p.map(cell).join("␟") < q.map(cell).join("␟") ? -1 : 1)});
+      const su = sortVals(ru), ss = sortVals(rs);
+      const m2 = matchColumns(su, ss);
+      if (m2) map = m2;
+      else {
+        // tenta casar colunas como conjuntos de valores
+        const setU = ru.columns.map((_, k) => ru.values.map(v => cell(v[k])).sort().join("␞"));
+        const setS = rs.columns.map((_, k) => rs.values.map(v => cell(v[k])).sort().join("␞"));
+        const used = new Set(), mm = [];
+        for (const s of setS) { const k = setU.findIndex((u, i) => !used.has(i) && u === s); if (k < 0) { mm.length = 0; break; } used.add(k); mm.push(k); }
+        if (mm.length === setS.length && ru.columns.length > rs.columns.length) map = mm;
+      }
+    }
+    if (map) {
+      const extra = ru.columns.length - rs.columns.length;
+      if (extra > 0) return {ok: true, ru, rs, nota: `A lógica está certa! ${extra === 1 ? "Só sobrou uma coluna" : "Sobraram " + extra + " colunas"}: o enunciado pedia apenas ${rs.columns.length === 1 ? "uma coluna" : rs.columns.length + " colunas"}. No trabalho, traga só o que foi pedido.`};
+      return {ok: true, ru, rs, nota: "Certo! As colunas vieram numa ordem diferente da do enunciado, mas o resultado é o mesmo."};
+    }
+    if (ru.columns.length < rs.columns.length) return {ok: false, msg: `Está faltando coluna: seu resultado tem ${ru.columns.length}, o esperado tem ${rs.columns.length}. Releia quais colunas o enunciado pede.`, ru, rs};
+  }
+  if (nu.length === ns.length) {
+    // diferença só de acento/maiúscula
+    if (sameRows(nu.map(loose), ns.map(loose), ordered)) {
+      const su = ordered ? nu : [...nu].sort(), ss = ordered ? ns : [...ns].sort();
+      const i = su.findIndex((v, k) => v !== ss[k]);
+      const esperado = ss[i].split("␟").find((v, k) => v !== su[i].split("␟")[k]);
+      return {ok: false, msg: `Quase! A diferença é só de acento ou maiúscula/minúscula. O esperado é "${esperado}". Para o banco, "Olimpia" e "Olímpia" são textos diferentes.`, ru, rs};
+    }
+    if (ordered && sameRows(nu, ns, false)) return {ok: false, msg: "Os valores estão todos certos; falta só a ordem. Confira o ORDER BY (e o DESC, se o enunciado pede do maior para o menor).", ru, rs};
+  }
+  if (nu.length !== ns.length) return {ok: false, msg: ex.check ? "O banco não ficou como esperado. Confira os valores e o WHERE." : `Seu resultado tem ${nu.length} linha(s); o esperado tem ${ns.length}. Confira o filtro (WHERE), o JOIN ou o GROUP BY. Dica: clique em "Ver resultado esperado" para comparar.`, ru, rs};
+  return {ok: false, msg: ex.check ? "O banco não ficou como esperado. Confira os valores digitados e o WHERE." : "A quantidade de linhas bate, mas alguns valores não. Confira as colunas e os cálculos. Dica: clique em \"Ver resultado esperado\" para comparar.", ru, rs};
+}
+function expected(ex) {
+  const b = newDb();
+  try { return ex.check ? (b.exec(ex.sol), lastResult(b, ex.check)) : lastResult(b, ex.sol); } finally { b.close(); }
 }
 
 /* ================= menu lateral ================= */
 function renderSide(currentId) {
   let h = "";
   MODULOS.forEach(m => {
-    h += `<div class="mod">${esc(m.nome)}</div>`;
+    h += `<div class="mod">${esc(m.nome)} ${nivelTag(m.nivel)}</div>`;
     AULAS.filter(a => a.modulo === m.id).forEach(a => {
       const i = AULAS.indexOf(a), st = aulaStatus(a);
       h += `<a href="#/aula/${a.id}" ${a.id === currentId ? 'aria-current="page"' : ""}><span class="dot ${st.done ? "done" : st.n ? "part" : ""}">${st.done ? "✓" : i + 1}</span><span>${esc(a.titulo)}</span></a>`;
@@ -291,18 +365,25 @@ function pageHome() {
     </div>
   </section>
 
-  <section class="how" aria-label="Como funciona">
-    <div><b>1. Leia</b><p>Cada aula tem objetivos, explicação com exemplos do dia a dia e um resumo.</p></div>
-    <div><b>2. Experimente</b><p>Clique em "Experimentar" em qualquer exemplo: ele roda no laboratório logo abaixo.</p></div>
-    <div><b>3. Pratique</b><p>Escreva sua resposta e clique em Verificar. A correção compara com o resultado esperado.</p></div>
-    <div><b>4. Revise</b><p>Use a Colinha, o Glossário e o Simulado para fixar.</p></div>
+  <section class="card prose">
+    <h3>Como estudar aqui</h3>
+    <p>As aulas estão em ordem do mais fácil para o mais difícil. <b>Siga na sequência</b>: cada aula usa só o que veio antes. As etiquetas ${nivelTag("Básico")} ${nivelTag("Intermediário")} ${nivelTag("Avançado")} mostram o nível.</p>
+    <ol>
+      <li><b>Uma aula por dia</b>, de 20 a 40 minutos. Melhor pouco todo dia do que muito de uma vez.</li>
+      <li><b>Leia e clique em "Experimentar"</b> em cada exemplo. Depois mude alguma coisa no exemplo e rode de novo, para ver o que acontece.</li>
+      <li><b>Comece pelo Aquecimento</b>: o primeiro exercício de cada aula é bem fácil, para você ganhar confiança.</li>
+      <li><b>Digite as respostas</b>, não copie. Errar faz parte; a mensagem de erro explica o que corrigir.</li>
+      <li><b>Travou?</b> Use os botões nesta ordem: 1. Dica → 2. Resultado esperado → 3. Ver resposta.</li>
+      <li>Os exercícios marcados como <b>Desafio</b> são opcionais. A aula conta como concluída sem eles.</li>
+      <li>Trechos "Para saber mais" também são opcionais. Leia se tiver curiosidade.</li>
+    </ol>
   </section>
 
   <section>
     <h2 style="margin-bottom:14px">As aulas</h2>
     <div class="mods">${MODULOS.map((m, k) => {
       const as = AULAS.filter(a => a.modulo === m.id);
-      return `<div class="modcard"><span class="n">Módulo ${k + 1}</span><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><ul>${as.map(a => `<li><a href="#/aula/${a.id}">${dotFor(a)}<span>${esc(a.titulo)}</span></a></li>`).join("")}</ul></div>`;
+      return `<div class="modcard"><span class="n">Módulo ${k + 1} ${nivelTag(m.nivel)}</span><h3>${esc(m.nome)}</h3><p>${esc(m.desc)}</p><ul>${as.map(a => `<li><a href="#/aula/${a.id}">${dotFor(a)}<span>${esc(a.titulo)}</span></a></li>`).join("")}</ul></div>`;
     }).join("")}</div>
   </section>
 
@@ -349,9 +430,9 @@ function pageAula(id) {
   app.innerHTML = `<div class="page">
     <article class="card prose">
       <header class="lesson-head">
-        <div class="eyebrow">${esc(mod.nome)} · Aula ${i + 1} de ${AULAS.length}</div>
+        <div class="eyebrow">${esc(mod.nome)} · Aula ${i + 1} de ${AULAS.length} ${nivelTag(a.nivel)}</div>
         <h1>${esc(a.titulo)}</h1>
-        <div class="lesson-meta"><span>📚 ${esc(a.encontros)}</span><span>⏱ ~${a.min} min</span><span id="exCount">✎ ${st.n}/${st.total} exercícios</span></div>
+        <div class="lesson-meta"><span>📚 ${esc(a.encontros)}</span><span>⏱ ~${a.min} min</span><span id="exCount">${exCountText(st)}</span></div>
       </header>
       <div class="objs"><b>Ao final você vai saber</b><ul>${a.objetivos.map(o => `<li>${esc(o)}</li>`).join("")}</ul></div>
       ${a.html}
@@ -377,7 +458,9 @@ function renderExercises(a) {
   a.ex.forEach((ex, j) => {
     const k = exKey(a.id, j), ok = !!P.ex[k];
     const c = document.createElement("div"); c.className = "exc" + (ok ? " done" : ""); c.id = "ex-" + j;
-    c.innerHTML = `<div class="q"><span class="dot ${ok ? "done" : ""}">${ok ? "✓" : j + 1}</span><p>${ex.q}</p></div>`;
+    if (ex.desafio) c.classList.add("desafio");
+    const tag = ex.aquecimento ? '<span class="tag tag-warm">Aquecimento</span>' : ex.desafio ? '<span class="tag tag-hard">Desafio · opcional</span>' : "";
+    c.innerHTML = `<div class="q"><span class="dot ${ok ? "done" : ""}">${ok ? "✓" : j + 1}</span><div>${tag}<p>${ex.q}</p></div></div>`;
     const fb = document.createElement("div"); fb.className = "result"; fb.setAttribute("aria-live", "polite");
     if (ex.quiz) {
       const name = "q-" + a.id + "-" + j;
@@ -397,7 +480,7 @@ function renderExercises(a) {
     } else {
       const host = document.createElement("div");
       const row = document.createElement("div"); row.className = "row";
-      row.innerHTML = `<button class="btn pri sm" type="button" data-k="check">Verificar</button><button class="btn sm" type="button" data-k="hint">Dica</button><button class="btn sm ghost" type="button" data-k="sol">Ver resposta</button>`;
+      row.innerHTML = `<button class="btn pri sm" type="button" data-k="check">Verificar</button><button class="btn sm" type="button" data-k="hint">1. Dica</button><button class="btn sm" type="button" data-k="esperado">2. Resultado esperado</button><button class="btn sm ghost" type="button" data-k="sol">3. Ver resposta</button>`;
       c.append(host, row, fb);
       const ed = makeEditor(host, "", () => check(), true);
       const check = () => {
@@ -407,7 +490,7 @@ function renderExercises(a) {
           if (!sql) { fb.innerHTML = '<div class="msg info">Escreva seu SQL no editor acima.</div>'; return; }
           const g = grade(ex, sql);
           const show = !ex.check && g.ru !== undefined ? tableHtml(g.ru) : "";
-          if (g.ok) { fb.innerHTML = '<div class="msg ok">Certo! ✓</div>' + show; markDone(a, j, c); }
+          if (g.ok) { fb.innerHTML = `<div class="msg ok">${g.nota ? "✓ " + esc(g.nota) : "Certo! ✓"}</div>` + show; markDone(a, j, c); }
           else fb.innerHTML = `<div class="msg bad">${esc(g.msg)}</div>` + show;
         });
         if (!SQL && !engineErr) fb.innerHTML = '<div class="msg info">Aguardando o banco carregar…</div>';
@@ -416,6 +499,11 @@ function renderExercises(a) {
         const b = e.target.closest("button[data-k]"); if (!b) return;
         if (b.dataset.k === "check") check();
         if (b.dataset.k === "hint") fb.innerHTML = `<p class="hint">💡 ${esc(ex.hint)}</p>`;
+        if (b.dataset.k === "esperado") whenEngine(() => {
+          if (engineErr) { fb.innerHTML = `<div class="msg bad">${esc(engineErr)}</div>`; return; }
+          const r = expected(ex);
+          fb.innerHTML = `<p class="hint">${ex.check ? "Depois do seu comando, esta consulta de conferência deve mostrar:" : "Sua consulta deve devolver exatamente isto (os nomes das colunas podem ser diferentes):"}</p>` + tableHtml(r);
+        });
         if (b.dataset.k === "sol") {
           fb.innerHTML = `<div class="code"><pre></pre><div class="bar"><button class="btn sm ghost" type="button" data-c>Copiar</button><button class="btn sm" type="button" data-t>Testar no laboratório</button></div></div><p class="hint">Tente digitar você mesmo e clicar em Verificar. Digitar fixa muito mais do que copiar.</p>`;
           const pre = $("pre", fb); pre.textContent = ex.sol; highlight(pre);
@@ -432,7 +520,7 @@ function markDone(a, j, card) {
   const first = !P.ex[k];
   P.ex[k] = 1; save();
   card.classList.add("done"); const d = $(".dot", card); d.classList.add("done"); d.textContent = "✓";
-  const st = aulaStatus(a); const ec = $("#exCount"); if (ec) ec.textContent = `✎ ${st.n}/${st.total} exercícios`;
+  const st = aulaStatus(a); const ec = $("#exCount"); if (ec) ec.textContent = exCountText(st);
   renderSide(a.id);
   if (first && st.done) toast("Aula concluída! 🎉");
 }
