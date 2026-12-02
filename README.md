@@ -4,7 +4,7 @@ Site de estudo de **banco de dados, SQL e Power BI**, baseado no conteúdo do cu
 
 - 21 aulas curtas em 7 módulos, **em ordem do mais fácil ao mais difícil** (Básico → Intermediário → Avançado): consultas, filtros, cadastro, criação de tabelas, funções, GROUP BY, MER, JOINs, normalização, MySQL, permissões, SQL Server, Power BI, subconsultas e projeto final
 - **Laboratório SQL no navegador**: um banco SQLite de verdade roda na página ([sql.js](https://github.com/sql-js/sql.js)), sem instalar nada
-- **Exercícios corrigidos na hora**: a resposta é comparada com o resultado esperado
+- **Exercícios corrigidos na hora**, com aquecimento fácil no começo de cada aula, desafios opcionais e ajuda em 3 passos (dica, resultado esperado, resposta). A correção é tolerante: aceita colunas a mais ou fora de ordem e avisa quando a diferença é só de acento, ordem ou aspas
 - Colinha, glossário, simulado com perguntas sorteadas e roteiro do projeto final
 - Progresso salvo no navegador, com exportar/importar
 - Tema claro e escuro, funciona no celular
